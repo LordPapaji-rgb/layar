@@ -57,54 +57,73 @@ dialog input,dialog select{width:100%;padding:9px 12px;border:1px solid var(--li
 <header>
   <div class="logo" id="home"><i></i>Layar Kita</div>
   <input class="search" id="q" type="search" placeholder="Cari video" aria-label="Cari video">
-  <button class="btn" id="add">Tambah video</button>
 </header>
 
 <main>
   <section id="homeView">
     <div class="chips" id="chips"></div>
     <div class="grid" id="grid"></div>
-    <div class="empty hide" id="empty">Belum ada video. Klik “Tambah video” lalu tempel link Google Drive.</div>
+    <div class="empty hide" id="empty">Belum ada video. Isi daftar VIDEOS di dalam kode.</div>
   </section>
   <section id="watchView" class="watch hide">
     <div>
       <div class="player" id="player"></div>
       <h1 id="wt"></h1>
-      <div class="row"><div class="av" id="wav"></div><div><div id="wch" style="font-weight:600"></div><div class="s" id="wcat"></div></div>
-        <button class="btn alt" id="del" style="margin-left:auto">Hapus</button></div>
+      <div class="row"><div class="av" id="wav"></div><div><div id="wch" style="font-weight:600"></div><div class="s" id="wcat"></div></div></div>
       <div class="desc" id="wd"></div>
     </div>
     <div class="side" id="side"></div>
   </section>
 </main>
 
-<dialog id="dlg">
-  <h2 style="margin:0 0 4px;font-size:18px">Tambah video</h2>
-  <div class="s">Pastikan file di Drive berbagi dengan “Siapa saja yang memiliki link”.</div>
-  <label for="f-link">Link Google Drive</label>
-  <input id="f-link" placeholder="https://drive.google.com/file/d/.../view">
-  <label for="f-title">Judul</label>
-  <input id="f-title">
-  <label for="f-ch">Nama channel</label>
-  <input id="f-ch" value="Channel Saya">
-  <label for="f-cat">Kategori</label>
-  <input id="f-cat" placeholder="Contoh: Film, Musik, Belajar">
-  <label for="f-desc">Deskripsi (opsional)</label>
-  <input id="f-desc">
-  <div class="err" id="err"></div>
-  <div class="row" style="justify-content:flex-end">
-    <button class="btn alt" id="cancel" type="button">Batal</button>
-    <button class="btn" id="save" type="button">Simpan video</button>
-  </div>
-</dialog>
-
 <script>
-const KEY="layarkita:videos";
-const SAMPLE=[];
+/* ====== DAFTAR VIDEO — EDIT DI SINI ======
+   Tempel link Google Drive pada "link" (pastikan akses: Siapa saja yang memiliki link).
+   Salin blok { ... }, lalu tambahkan koma di antara blok.
+   "tgl" format TAHUN-BULAN-TANGGAL (opsional). */
+const VIDEOS=[
+  {link:"https://drive.google.com/file/d/GANTI_DENGAN_ID_FILE_1/view?usp=sharing",
+  title:"So Low episode 1",
+  channel:"NekoPoi",
+  cat:"Anime",
+  desc:"Deskripsi video pertama.",
+  tgl:"2026-11-28"},
+  
+  {link:"https://drive.google.com/file/d/GANTI_DENGAN_ID_FILE_2/view?usp=sharing",
+   title:"So Low episode 2",
+   channel:"NekoPoi",
+   cat:"Anime",
+   desc:"Deskripsi video kedua.",
+   tgl:"2026-11-28"},
+  
+  {link:"https://drive.google.com/file/d/1U5O1rojUXOYBi4QFy4yIMaZ4Hi0yGuFh/view?usp=drive_link",
+   title:"So Low episode 3",
+   channel:"NekoPoi",
+   cat:"Anime",
+   desc:"Deskripsi video kedua.",
+   tgl:"2026-11-28"},
+  
+  {link:"https://drive.google.com/file/d/GANTI_DENGAN_ID_FILE_2/view?usp=sharing",
+   title:"So Low episode 4",
+   channel:"NekoPoi",
+   cat:"Anime",
+   desc:"Deskripsi video kedua.",
+   tgl:"2026-11-28"},
+  
+  {link:"https://drive.google.com/file/d/15yzuGN0krWIubdUzuTxeEIU98iHVczPx/view?usp=sharing",
+   title:"Cars 2006",
+   channel:"Cartoon",
+   cat:"Film",
+   desc:"Deskripsi video kedua.",
+   tgl:"2026-11-28"},
+];
+/* ====== AKHIR DAFTAR VIDEO ====== */
+
 let videos=[],cat="Semua",query="",current=null;
 
-function load(){try{const r=localStorage.getItem(KEY);videos=r?JSON.parse(r):SAMPLE.slice()}catch(e){videos=SAMPLE.slice()}}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(videos))}catch(e){}}
+function load(){
+  videos=VIDEOS.map((v,i)=>({id:"v"+i,fid:fileId(v.link),title:v.title,channel:v.channel||"Channel Saya",cat:v.cat||"Umum",desc:v.desc||"",added:Date.parse(v.tgl)||Date.now()})).filter(v=>v.fid);
+}
 function fileId(u){
   u=u.trim();
   let m=u.match(/\/d\/([\w-]{10,})/)||u.match(/[?&]id=([\w-]{10,})/);
@@ -151,21 +170,6 @@ document.addEventListener("click",e=>{
 });
 document.getElementById("home").onclick=goHome;
 document.getElementById("q").oninput=e=>{query=e.target.value;if(!wv.classList.contains("hide"))goHome();renderHome()};
-const dlg=document.getElementById("dlg"),err=document.getElementById("err");
-document.getElementById("add").onclick=()=>{err.textContent="";dlg.showModal()};
-document.getElementById("cancel").onclick=()=>dlg.close();
-document.getElementById("save").onclick=()=>{
-  const fid=fileId(f("link")),title=f("title").trim();
-  if(!fid){err.textContent="Link tidak dikenali. Tempel link berbagi dari Google Drive.";return}
-  if(!title){err.textContent="Judul wajib diisi.";return}
-  videos.unshift({id:"v"+Date.now(),fid,title,channel:f("ch").trim()||"Channel Saya",cat:f("cat").trim()||"Umum",desc:f("desc").trim(),added:Date.now()});
-  persist();["link","title","cat","desc"].forEach(k=>document.getElementById("f-"+k).value="");
-  dlg.close();goHome();
-};
-function f(k){return document.getElementById("f-"+k).value}
-document.getElementById("del").onclick=()=>{
-  if(current&&confirm("Hapus video ini dari daftar? File di Drive tidak ikut terhapus.")){videos=videos.filter(v=>v.id!==current.id);persist();goHome()}
-};
 load();renderHome();
 </script>
 </body>
