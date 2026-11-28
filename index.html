@@ -32,6 +32,7 @@ main{padding:0 16px 40px;max-width:1500px;margin:auto}
 .thumb{aspect-ratio:16/9;border-radius:12px;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:700;font-size:40px}
 .thumb span{position:absolute;right:8px;bottom:8px;font-size:12px;background:rgba(0,0,0,.7);padding:2px 6px;border-radius:4px;font-weight:600}
 .meta{display:flex;gap:10px;margin-top:10px}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}
 .t{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .s{color:var(--muted);font-size:13px}
@@ -80,7 +81,8 @@ dialog input,dialog select{width:100%;padding:9px 12px;border:1px solid var(--li
 /* ====== DAFTAR VIDEO — EDIT DI SINI ======
    Tempel link Google Drive pada "link" (pastikan akses: Siapa saja yang memiliki link).
    Salin blok { ... }, lalu tambahkan koma di antara blok.
-   "tgl" format TAHUN-BULAN-TANGGAL (opsional). */
+   "tgl" format TAHUN-BULAN-TANGGAL (opsional).
+   "thumb" (opsional): gambar thumbnail sendiri, misalnya data URI. Jika kosong, thumbnail diambil otomatis dari Drive. */
 const VIDEOS=[
   {link:"https://drive.google.com/file/d/17htuuf94TJcsBJ9kAu-KRsntOPAMB39Y/view?usp=sharing",
   title:"So Low episode 1",
@@ -122,7 +124,7 @@ const VIDEOS=[
 let videos=[],cat="Semua",query="",current=null;
 
 function load(){
-  videos=VIDEOS.map((v,i)=>({id:"v"+i,fid:fileId(v.link),title:v.title,channel:v.channel||"Channel Saya",cat:v.cat||"Umum",desc:v.desc||"",added:Date.parse(v.tgl)||Date.now()})).filter(v=>v.fid);
+  videos=VIDEOS.map((v,i)=>({id:"v"+i,fid:fileId(v.link),title:v.title,channel:v.channel||"Channel Saya",cat:v.cat||"Umum",desc:v.desc||"",thumb:v.thumb||"",added:Date.parse(v.tgl)||Date.now()})).filter(v=>v.fid);
 }
 function fileId(u){
   u=u.trim();
@@ -137,7 +139,7 @@ function ago(t){const d=Math.floor((Date.now()-t)/864e5);return d<1?"Hari ini":d
 
 function cardHTML(v){
   return `<button class="card" data-id="${v.id}">
-    <div class="thumb" style="background:${grad(v.title)}">${esc(v.title.trim().charAt(0).toUpperCase())}</div>
+    <div class="thumb" style="background:${grad(v.title)}">${esc(v.title.trim().charAt(0).toUpperCase())}<img alt="" loading="lazy" src="${v.thumb?esc(v.thumb):'https://drive.google.com/thumbnail?id='+v.fid+'&amp;sz=w640'}"></div>
     <div class="meta"><div class="av" style="background:${grad(v.channel)}">${esc(v.channel.charAt(0).toUpperCase())}</div>
     <div><div class="t">${esc(v.title)}</div><div class="s">${esc(v.channel)}</div><div class="s">${esc(v.cat)} • ${ago(v.added)}</div></div></div></button>`;
 }
@@ -170,6 +172,7 @@ document.addEventListener("click",e=>{
 });
 document.getElementById("home").onclick=goHome;
 document.getElementById("q").oninput=e=>{query=e.target.value;if(!wv.classList.contains("hide"))goHome();renderHome()};
+document.addEventListener("error",e=>{if(e.target.tagName==="IMG")e.target.remove()},true);
 load();renderHome();
 </script>
 </body>
